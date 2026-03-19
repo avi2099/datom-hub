@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>DATOM Intelligence Hub · Tata Steel Data Office</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,300;0,8..60,400;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<script>
+const CONFIG = {
+  APP_TITLE:"DATOM INTELLIGENCE", APP_SUBTITLE:"TATA STEEL · DATA OFFICE KNOWLEDGE REPOSITORY",
+  STORAGE_KEY:"datom_docs_v6", MAX_CHARS_PER_DOC:55000, MODEL:"claude-sonnet-4-20250514", MAX_TOKENS:1000,
+  GEO_OPTIONS:["tsi","tsuk","tsnl","tsth","common"],
+  GEO_LABELS:{tsi:"TSI · India",tsuk:"TSUK · UK",tsnl:"TSNL · Netherlands",tsth:"TSTH · Thailand",common:"Common"},
+  GEO_KEYWORDS:{tsi:["tsi","india","jsr","jamshedpur"],tsuk:["tsuk","_uk","-uk","port talbot"],tsnl:["tsnl","netherlands","holland"],tsth:["tsth","thailand"],common:["common","global","enterprise"]},
+  SUGGESTION_QUESTIONS:["How does data governance differ across geographies?","Summarise the technology landscape for TSI","Compare TSUK and TSNL data maturity","What AI initiatives are underway?","Explain the DATOM operating model","What are the data quality KPIs?"],
+  SYSTEM_PROMPT_BASE:`You are DATOM Intelligence — the knowledge assistant for Tata Steel's Data Office, supporting the DATOM (Data & Analytics Target Operating Model) initiative across four geographies: TSI (India), TSUK (United Kingdom), TSNL (Netherlands), and TSTH (Thailand). Respond in clear, flowing narrative paragraphs — professional, insightful, and precise. Avoid bullet points unless explicitly requested. Reference geography tags naturally. Draw on your knowledge of data governance, the DATOM framework, and Tata Steel's strategic context when documents don't cover a question.`
+};
+const ADMIN_PASSWORD = "datom2025";
+</script>
+<style>
+:root[data-theme="dark"]{--bg-base:#0d1b2a;--bg-surface:#0a1525;--bg-elevated:#112038;--bg-hover:#1a2d42;--border:#1e3a5f;--border-mid:#2a4060;--text-primary:#e8edf2;--text-secondary:#7a9bb5;--text-muted:#4a6a85;--text-dim:#3a5570;--text-faint:#2a4060;--accent:#e8a317;--accent-hover:#f5b730;--accent-text:#0d1b2a;--admin-accent:#8a5ae0;--admin-bg:#140e28;--admin-border:#3a2860;--msg-user-bg:#1e3a5f;--msg-user-border:#2a5080;--msg-user-text:#c0d8f0;--msg-ai-bg:#112038;--msg-ai-border:#1e3a5f;--msg-ai-text:#d8e8f4;--input-bg:#112038;--input-border:#2a4060;--toast-bg:#1a3a28;--toast-border:#2a6a48;--toast-text:#5ab090;--shadow:0 4px 24px #00000060}
+:root[data-theme="light"]{--bg-base:#f0f4f8;--bg-surface:#fff;--bg-elevated:#f8fafc;--bg-hover:#e8f0f8;--border:#d0dce8;--border-mid:#b8ccd8;--text-primary:#1a2a3a;--text-secondary:#3a5570;--text-muted:#5a7590;--text-dim:#6a8a9a;--text-faint:#8aaabb;--accent:#c07010;--accent-hover:#d08020;--accent-text:#fff;--admin-accent:#6a3ac0;--admin-bg:#f4f0fc;--admin-border:#c0a8e8;--msg-user-bg:#1e3a5f;--msg-user-border:#2a5080;--msg-user-text:#ddeeff;--msg-ai-bg:#fff;--msg-ai-border:#d0dce8;--msg-ai-text:#1a2a3a;--input-bg:#fff;--input-border:#b8ccd8;--toast-bg:#d0f0e0;--toast-border:#60b080;--toast-text:#1a6040;--shadow:0 4px 24px #00000018}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Rajdhani',sans-serif;background:var(--bg-base);height:100vh;overflow:hidden;color:var(--text-primary);transition:background .3s,color .3s}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:var(--bg-base)}::-webkit-scrollbar-thumb{background:var(--border-mid);border-radius:2px}
+.app{display:flex;flex-direction:column;height:100vh}
+.api-banner{background:var(--bg-elevated);border-bottom:1px solid var(--border);padding:7px 20px;display:flex;align-items:center;gap:10px;font-size:11px;flex-shrink:0}
+.api-banner.hidden{display:none}
+.api-banner-text{color:var(--text-secondary);flex:1}
+.api-banner-text a{color:var(--accent);text-decoration:underline;cursor:pointer}
+.api-input-wrap{display:flex;gap:6px}
+.api-key-input{background:var(--input-bg);border:1px solid var(--input-border);border-radius:6px;padding:4px 10px;color:var(--text-primary);font-size:11px;font-family:'Rajdhani',sans-serif;outline:none;width:230px}
+.api-key-input:focus{border-color:var(--accent)}
+.api-save-btn{background:var(--accent);border:none;border-radius:6px;padding:4px 12px;color:var(--accent-text);font-size:11px;font-family:'Rajdhani',sans-serif;font-weight:700;cursor:pointer}
+.admin-banner{background:var(--admin-bg);border-bottom:2px solid var(--admin-border);padding:6px 20px;display:flex;align-items:center;gap:10px;flex-shrink:0}
+.admin-banner.hidden{display:none}
+.admin-badge{background:var(--admin-accent);color:#fff;border-radius:6px;padding:2px 9px;font-size:10px;font-weight:700;letter-spacing:1px}
+.admin-desc{font-size:11px;color:var(--text-secondary);flex:1}
+.admin-desc strong{color:var(--admin-accent)}
+.export-repo-btn{background:var(--admin-accent);border:none;border-radius:7px;padding:5px 14px;color:#fff;font-size:11px;font-family:'Rajdhani',sans-serif;font-weight:700;letter-spacing:.5px;cursor:pointer;transition:opacity .15s}
+.export-repo-btn:hover{opacity:.85}
+.exit-admin-btn{background:none;border:1px solid var(--border-mid);border-radius:6px;padding:3px 9px;font-size:10px;font-family:'Rajdhani',sans-serif;font-weight:600;color:var(--text-muted);cursor:pointer}
+.exit-admin-btn:hover{border-color:var(--admin-accent);color:var(--admin-accent)}
+.header{background:var(--bg-surface);border-bottom:1px solid var(--border);padding:10px 20px;display:flex;align-items:center;gap:12px;flex-shrink:0;box-shadow:var(--shadow)}
+.header-accent{width:6px;height:28px;background:var(--accent);border-radius:2px}
+.header-title{font-size:18px;font-weight:700;letter-spacing:2px;color:var(--text-primary)}
+.header-sub{font-size:10px;color:var(--text-secondary);letter-spacing:1px;font-weight:500}
+.header-right{margin-left:auto;display:flex;align-items:center;gap:12px}
+.header-stats{font-size:11px;color:var(--text-muted)}
+.repo-badge{font-size:10px;padding:2px 8px;border-radius:8px;font-weight:700;letter-spacing:.5px}
+.repo-badge.shared{background:#1a3a10;color:#60b040}
+[data-theme="light"] .repo-badge.shared{background:#d0f0c0;color:#2a7010}
+.repo-badge.local{background:var(--bg-elevated);color:var(--text-muted)}
+.theme-btn{background:var(--bg-elevated);border:1px solid var(--border-mid);border-radius:20px;padding:4px 10px;cursor:pointer;display:flex;align-items:center;gap:6px;font-size:11px;font-family:'Rajdhani',sans-serif;font-weight:600;color:var(--text-secondary);transition:all .2s}
+.theme-btn:hover{border-color:var(--accent);color:var(--accent)}
+[data-theme="dark"] .lbl-dark{display:inline}[data-theme="dark"] .lbl-light{display:none}
+[data-theme="light"] .lbl-light{display:inline}[data-theme="light"] .lbl-dark{display:none}
+.layout{display:flex;flex:1;overflow:hidden}
+.sidebar{width:272px;flex-shrink:0;background:var(--bg-surface);border-right:1px solid var(--border);display:flex;flex-direction:column}
+.upload-zone{margin:10px 10px 6px;border:1px dashed var(--border-mid);border-radius:8px;padding:10px;text-align:center;cursor:pointer;transition:all .2s}
+.upload-zone:hover{border-color:var(--accent);background:var(--bg-hover)}
+.upload-zone-icon{font-size:15px;color:var(--text-muted);margin-bottom:2px}
+.upload-zone-title{font-size:11px;font-weight:700;color:var(--text-secondary);letter-spacing:1px}
+.upload-zone-sub{font-size:10px;color:var(--text-dim);margin-top:1px}
+.upload-zone.hidden{display:none}
+.processing-bar{margin:0 10px 5px;padding:6px 10px;background:var(--bg-elevated);border-radius:6px;border:1px solid var(--accent);opacity:.7;font-size:11px;color:var(--accent);display:none}
+.search-wrap{padding:0 10px 6px;position:relative}
+.search-input{width:100%;background:var(--input-bg);border:1px solid var(--input-border);border-radius:8px;padding:6px 28px 6px 28px;color:var(--text-primary);font-size:12px;font-family:'Rajdhani',sans-serif;outline:none;transition:border-color .2s}
+.search-input:focus{border-color:var(--accent)}
+.search-input::placeholder{color:var(--text-dim)}
+.search-icon{position:absolute;left:18px;top:50%;transform:translateY(-50%);color:var(--text-muted);font-size:12px;pointer-events:none}
+.search-clear{position:absolute;right:18px;top:50%;transform:translateY(-50%);color:var(--text-muted);font-size:14px;cursor:pointer;display:none;background:none;border:none;padding:0}
+.search-clear:hover{color:var(--accent)}
+.geo-filter{padding:0 10px 6px;border-bottom:1px solid var(--border)}
+.geo-filter-label{font-size:10px;letter-spacing:1.5px;color:var(--text-muted);font-weight:600;margin-bottom:4px}
+.geo-chips{display:flex;gap:4px;flex-wrap:wrap}
+.geo-chip{padding:2px 8px;border-radius:10px;font-size:10px;font-weight:700;letter-spacing:.8px;cursor:pointer;transition:all .15s;border:1px solid transparent;user-select:none}
+.geo-chip.all{background:var(--bg-elevated);color:var(--text-secondary);border-color:var(--border-mid)}.geo-chip.all.active{background:var(--accent);color:var(--accent-text)}
+.geo-chip.tsi{background:#1a2e1a;color:#5aa55a;border-color:#2a4a2a}[data-theme="light"] .geo-chip.tsi{background:#d4f0d4;color:#2a7a2a}.geo-chip.tsi.active{background:#3d7a3d;color:#fff}
+.geo-chip.tsuk{background:#1a1f2e;color:#5a7acc;border-color:#2a3060}[data-theme="light"] .geo-chip.tsuk{background:#d4ddf8;color:#2a4aaa}.geo-chip.tsuk.active{background:#3a5aaa;color:#fff}
+.geo-chip.tsnl{background:#2e1a1a;color:#cc5a5a;border-color:#4a2a2a}[data-theme="light"] .geo-chip.tsnl{background:#f8d4d4;color:#aa2a2a}.geo-chip.tsnl.active{background:#aa3a3a;color:#fff}
+.geo-chip.tsth{background:#2a1e10;color:#cc8a30;border-color:#4a3410}[data-theme="light"] .geo-chip.tsth{background:#f8ead4;color:#aa6a10}.geo-chip.tsth.active{background:#aa6a10;color:#fff}
+.geo-chip.common{background:#1a2a2a;color:#50a0a0;border-color:#2a4040}[data-theme="light"] .geo-chip.common{background:#d4f0f0;color:#1a7a7a}.geo-chip.common.active{background:#2a7070;color:#fff}
+.section-label{padding:4px 10px;font-size:10px;letter-spacing:1.5px;color:var(--text-muted);font-weight:600;display:flex;align-items:center;justify-content:space-between}
+.sel-btn{font-size:10px;color:var(--text-secondary);cursor:pointer;font-weight:500;letter-spacing:0}.sel-btn:hover{color:var(--accent)}
+.doc-list{flex:1;overflow-y:auto;padding:0 4px}
+.doc-item{margin-bottom:2px;border-radius:8px;overflow:hidden}
+.doc-main{display:flex;align-items:center;gap:6px;padding:6px 8px;cursor:pointer;transition:background .15s}
+.doc-main:hover{background:var(--bg-hover)}.doc-main:hover .doc-actions{opacity:1!important}
+.doc-cb{width:13px;height:13px;border-radius:3px;flex-shrink:0;border:1px solid var(--border-mid);transition:all .15s}
+.doc-cb.on{background:var(--accent);border-color:var(--accent)}
+.doc-ic{font-size:12px;flex-shrink:0}
+.doc-info{flex:1;overflow:hidden}
+.doc-nm{font-size:11px;color:var(--text-secondary);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.doc-nm.on{color:var(--text-primary)}
+.doc-nm mark{background:rgba(232,163,23,.2);color:var(--accent);border-radius:2px;padding:0 1px}
+.doc-meta{display:flex;align-items:center;gap:4px;margin-top:2px}
+.doc-dt{font-size:10px;color:var(--text-dim)}
+.gbadge{font-size:9px;font-weight:700;padding:1px 5px;border-radius:8px;letter-spacing:.5px}
+.gbadge.tsi{background:#2a4a2a;color:#5aa55a}[data-theme="light"] .gbadge.tsi{background:#d4f0d4;color:#2a7a2a}
+.gbadge.tsuk{background:#2a3060;color:#7a9aee}[data-theme="light"] .gbadge.tsuk{background:#d4ddf8;color:#2a4aaa}
+.gbadge.tsnl{background:#4a2a2a;color:#ee7a7a}[data-theme="light"] .gbadge.tsnl{background:#f8d4d4;color:#aa2a2a}
+.gbadge.tsth{background:#4a3410;color:#ddaa50}[data-theme="light"] .gbadge.tsth{background:#f8ead4;color:#aa6a10}
+.gbadge.common{background:#2a4040;color:#60b0b0}[data-theme="light"] .gbadge.common{background:#d4f0f0;color:#1a7a7a}
+.gbadge.untagged{background:var(--bg-elevated);color:var(--text-muted)}
+.doc-actions{opacity:0;display:flex;gap:2px;transition:opacity .15s;flex-shrink:0}
+.doc-btn{background:none;border:none;cursor:pointer;font-size:12px;padding:2px 3px;border-radius:4px}
+.doc-btn.rn{color:var(--text-secondary)}.doc-btn.rn:hover{color:var(--accent)}
+.doc-btn.dl{color:var(--text-muted)}.doc-btn.dl:hover{color:#e87070}
+.tag-row{display:flex;gap:3px;padding:0 8px 5px 27px;flex-wrap:wrap}
+.topt{font-size:9px;font-weight:700;padding:2px 6px;border-radius:8px;cursor:pointer;border:1px solid transparent;letter-spacing:.5px;opacity:.5;transition:all .15s}
+.topt:hover{opacity:1}.topt.on{opacity:1}.topt.ro{pointer-events:none;opacity:.35}
+.topt.tsi{background:#2a4a2a;color:#5aa55a;border-color:#3a6a3a}[data-theme="light"] .topt.tsi{background:#d4f0d4;color:#2a7a2a}
+.topt.tsuk{background:#2a3060;color:#7a9aee;border-color:#3a4a90}[data-theme="light"] .topt.tsuk{background:#d4ddf8;color:#2a4aaa}
+.topt.tsnl{background:#4a2a2a;color:#ee7a7a;border-color:#6a3a3a}[data-theme="light"] .topt.tsnl{background:#f8d4d4;color:#aa2a2a}
+.topt.tsth{background:#4a3410;color:#ddaa50;border-color:#6a5020}[data-theme="light"] .topt.tsth{background:#f8ead4;color:#aa6a10}
+.topt.common{background:#2a4040;color:#60b0b0;border-color:#3a6060}[data-theme="light"] .topt.common{background:#d4f0f0;color:#1a7a7a}
+.no-docs{padding:16px;text-align:center;color:var(--text-dim);font-size:12px;line-height:1.8}
+.no-res{padding:12px;text-align:center;font-size:12px;line-height:1.7}
+.no-res-t{color:var(--text-muted);font-weight:600}.no-res-s{color:var(--text-faint);font-size:11px;margin-top:3px}
+.sb-footer{padding:7px 12px;border-top:1px solid var(--border);font-size:10px;color:var(--text-dim);line-height:1.5}
+.chat-area{flex:1;display:flex;flex-direction:column;background:var(--bg-base)}
+.chat-toolbar{display:flex;align-items:center;justify-content:flex-end;padding:7px 20px;border-bottom:1px solid var(--border);background:var(--bg-surface);gap:8px}
+.tb-btn{background:var(--bg-elevated);border:1px solid var(--border);border-radius:8px;padding:5px 12px;font-size:11px;font-family:'Rajdhani',sans-serif;font-weight:600;letter-spacing:.5px;color:var(--text-muted);cursor:pointer;transition:all .15s}
+.tb-btn:hover{border-color:var(--accent);color:var(--accent)}.tb-btn.cl:hover{border-color:#e87070;color:#e87070}
+.messages{flex:1;overflow-y:auto;padding:18px 24px}
+.welcome{text-align:center;padding:24px 0 16px}
+.wlc-icon{font-size:28px;opacity:.3;margin-bottom:8px}
+.wlc-title{font-size:17px;font-weight:700;letter-spacing:1px;color:var(--text-muted);margin-bottom:5px}
+.wlc-desc{font-size:13px;color:var(--text-faint);font-family:'Source Serif 4',serif;max-width:420px;margin:0 auto;line-height:1.7}
+.geo-pills{display:flex;justify-content:center;gap:6px;margin-top:8px;flex-wrap:wrap}
+.gpill{padding:3px 10px;border-radius:10px;font-size:11px;font-weight:700;letter-spacing:.8px}
+.gpill.tsi{background:#2a4a2a;color:#5aa55a}[data-theme="light"] .gpill.tsi{background:#d4f0d4;color:#2a7a2a}
+.gpill.tsuk{background:#2a3060;color:#7a9aee}[data-theme="light"] .gpill.tsuk{background:#d4ddf8;color:#2a4aaa}
+.gpill.tsnl{background:#4a2a2a;color:#ee7a7a}[data-theme="light"] .gpill.tsnl{background:#f8d4d4;color:#aa2a2a}
+.gpill.tsth{background:#4a3410;color:#ddaa50}[data-theme="light"] .gpill.tsth{background:#f8ead4;color:#aa6a10}
+.gpill.common{background:#2a4040;color:#60b0b0}[data-theme="light"] .gpill.common{background:#d4f0f0;color:#1a7a7a}
+.suggestions{margin-top:16px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:480px;margin-left:auto;margin-right:auto}
+.sug-btn{background:var(--bg-elevated);border:1px solid var(--border);border-radius:14px;padding:5px 12px;font-size:12px;color:var(--text-muted);cursor:pointer;transition:all .15s;font-family:'Source Serif 4',serif}
+.sug-btn:hover{border-color:var(--accent);color:var(--accent)}
+.msg-row{display:flex;margin-bottom:14px;align-items:flex-start}.msg-row.user{justify-content:flex-end}
+.msg-av{width:26px;height:26px;border-radius:6px;background:var(--accent);display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-right:8px;font-size:10px;font-weight:700;color:var(--accent-text)}
+.bubble{max-width:74%;padding:10px 14px;font-family:'Source Serif 4',serif;font-size:13px;line-height:1.75}
+.bubble.user{background:var(--msg-user-bg);border:1px solid var(--msg-user-border);border-radius:16px 16px 4px 16px;color:var(--msg-user-text)}
+.bubble.ai{background:var(--msg-ai-bg);border:1px solid var(--msg-ai-border);border-radius:4px 16px 16px 16px;color:var(--msg-ai-text);font-weight:300}
+.ts{font-size:9px;color:var(--text-faint);margin-top:3px;font-family:'Rajdhani',sans-serif}
+.typing{display:flex;gap:4px;align-items:center;padding:4px 2px}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--accent);animation:pulse 1.4s ease-in-out infinite}
+.dot:nth-child(2){animation-delay:.2s}.dot:nth-child(3){animation-delay:.4s}
+@keyframes pulse{0%,80%,100%{opacity:.3;transform:scale(.8)}40%{opacity:1;transform:scale(1)}}
+.input-area{padding:11px 20px;border-top:1px solid var(--border);background:var(--bg-surface)}
+.ctx-strip{display:flex;gap:6px;align-items:center;margin-bottom:6px;flex-wrap:wrap}
+.ctx-lbl{font-size:10px;color:var(--text-muted);letter-spacing:.5px;font-weight:600}
+.ctx-chip{font-size:10px;font-weight:700;padding:2px 8px;border-radius:10px;letter-spacing:.5px}
+.ctx-chip.tsi{background:#2a4a2a;color:#5aa55a}[data-theme="light"] .ctx-chip.tsi{background:#d4f0d4;color:#2a7a2a}
+.ctx-chip.tsuk{background:#2a3060;color:#7a9aee}[data-theme="light"] .ctx-chip.tsuk{background:#d4ddf8;color:#2a4aaa}
+.ctx-chip.tsnl{background:#4a2a2a;color:#ee7a7a}[data-theme="light"] .ctx-chip.tsnl{background:#f8d4d4;color:#aa2a2a}
+.ctx-chip.tsth{background:#4a3410;color:#ddaa50}[data-theme="light"] .ctx-chip.tsth{background:#f8ead4;color:#aa6a10}
+.ctx-chip.common{background:#2a4040;color:#60b0b0}[data-theme="light"] .ctx-chip.common{background:#d4f0f0;color:#1a7a7a}
+.ctx-chip.untagged{background:var(--bg-elevated);color:var(--text-muted)}
+.ctx-none{font-size:11px;color:#e87070}
+.input-row{display:flex;gap:8px;align-items:flex-end}
+.chat-inp{flex:1;background:var(--input-bg);border:1px solid var(--input-border);border-radius:10px;padding:9px 13px;color:var(--text-primary);font-size:13px;line-height:1.5;outline:none;resize:none;font-family:'Source Serif 4',serif;transition:border-color .2s}
+.chat-inp:focus{border-color:var(--accent)}.chat-inp::placeholder{color:var(--text-dim)}
+.send-btn{background:var(--bg-elevated);border:none;border-radius:10px;padding:9px 17px;color:var(--text-muted);cursor:not-allowed;font-size:15px;font-weight:700;transition:all .15s;flex-shrink:0}
+.send-btn.on{background:var(--accent);color:var(--accent-text);cursor:pointer}
+.toast{position:fixed;bottom:24px;right:24px;background:var(--toast-bg);border:1px solid var(--toast-border);border-radius:10px;padding:10px 18px;font-size:12px;color:var(--toast-text);font-family:'Rajdhani',sans-serif;font-weight:600;letter-spacing:.5px;opacity:0;transform:translateY(10px);transition:all .3s;pointer-events:none;z-index:999}
+.toast.show{opacity:1;transform:translateY(0)}
+.modal-ov{position:fixed;inset:0;background:#00000070;z-index:100;display:none;align-items:center;justify-content:center}
+.modal-ov.show{display:flex}
+.modal{background:var(--bg-surface);border:1px solid var(--border-mid);border-radius:12px;padding:22px 24px;width:340px;box-shadow:var(--shadow)}
+.modal-title{font-size:13px;font-weight:700;letter-spacing:1px;color:var(--text-secondary);margin-bottom:12px}
+.modal-desc{font-size:12px;color:var(--text-muted);margin-bottom:12px;font-family:'Source Serif 4',serif;line-height:1.6}
+.modal-inp{width:100%;background:var(--input-bg);border:1px solid var(--input-border);border-radius:8px;padding:9px 12px;color:var(--text-primary);font-size:13px;font-family:'Rajdhani',sans-serif;outline:none}
+.modal-inp:focus{border-color:var(--accent)}
+.modal-hint{font-size:10px;color:var(--text-dim);margin-top:6px}
+.modal-hint strong{color:var(--accent)}
+.modal-btns{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+.modal-btn{border:none;border-radius:8px;padding:7px 18px;font-size:12px;font-family:'Rajdhani',sans-serif;font-weight:700;cursor:pointer;transition:all .15s}
+.modal-btn.cancel{background:var(--bg-elevated);color:var(--text-secondary)}.modal-btn.cancel:hover{color:var(--text-primary)}
+.modal-btn.confirm{background:var(--accent);color:var(--accent-text)}.modal-btn.confirm:hover{background:var(--accent-hover)}
+.load-ov{position:fixed;inset:0;background:var(--bg-base);z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:background .3s}
+.load-ov.hidden{display:none}
+.load-icon{font-size:30px;animation:spin 2s linear infinite}
+@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+.load-title{font-size:14px;color:var(--text-secondary);letter-spacing:1px}
+.load-sub{font-size:12px;color:var(--text-dim)}
+</style>
+</head>
+<body>
+
+<div class="load-ov" id="loadOv">
+  <div class="load-icon">◈</div>
+  <div class="load-title">DATOM INTELLIGENCE HUB</div>
+  <div class="load-sub" id="loadSub">Checking for shared repository…</div>
+</div>
+
+<div class="app">
+  <div class="api-banner" id="apiBanner">
+    <div class="api-banner-text">⚠ Enter your Anthropic API key to enable AI responses. Get one free at <a onclick="window.open('https://console.anthropic.com','_blank')">console.anthropic.com</a></div>
+    <div class="api-input-wrap">
+      <input class="api-key-input" id="apiKeyInp" type="password" placeholder="sk-ant-…" onkeydown="if(event.key==='Enter')saveApiKey()"/>
+      <button class="api-save-btn" onclick="saveApiKey()">SAVE</button>
+    </div>
+  </div>
+
+  <div class="admin-banner hidden" id="adminBanner">
+    <span class="admin-badge">ADMIN</span>
+    <div class="admin-desc">You are in <strong>Admin Mode</strong>. Upload all your documents, tag them, then click <strong>Export Repository</strong> and upload the downloaded <code>documents.json</code> to GitHub alongside <code>index.html</code>. Colleagues will auto-load all documents next visit.</div>
+    <button class="export-repo-btn" onclick="exportRepo()">⬇ Export Repository</button>
+    <button class="exit-admin-btn" onclick="exitAdmin()">Exit Admin</button>
+  </div>
+
+  <div class="header">
+    <div class="header-accent"></div>
+    <div>
+      <div class="header-title" id="appTitle"></div>
+      <div style="font-size:10px;color:var(--text-secondary);letter-spacing:1px;font-weight:500" id="appSub"></div>
+    </div>
+    <div class="header-right">
+      <span class="repo-badge" id="repoBadge"></span>
+      <div class="header-stats" id="hStats">0 docs · 0 active</div>
+      <button class="theme-btn" onclick="toggleTheme()">
+        <span id="themeIco">☀️</span>
+        <span class="lbl-dark">Light</span><span class="lbl-light">Dark</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="layout">
+    <div class="sidebar">
+      <div class="upload-zone hidden" id="uploadZone" onclick="document.getElementById('fileInp').click()" ondragover="event.preventDefault()" ondrop="handleDrop(event)">
+        <div class="upload-zone-icon">⊕</div>
+        <div class="upload-zone-title">UPLOAD DOCUMENTS</div>
+        <div class="upload-zone-sub">PDF · DOCX · TXT · drag & drop</div>
+      </div>
+      <input type="file" id="fileInp" multiple accept=".pdf,.docx,.txt" style="display:none" onchange="handleFiles(this.files)"/>
+      <div id="procBar" class="processing-bar"></div>
+      <div class="search-wrap">
+        <span class="search-icon">⌕</span>
+        <input class="search-input" id="srchInp" type="text" placeholder="Search documents…" oninput="onSearch()" onkeydown="onSrchKey(event)"/>
+        <button class="search-clear" id="srchClr" onclick="clearSearch()">×</button>
+      </div>
+      <div class="geo-filter">
+        <div class="geo-filter-label">FILTER BY GEOGRAPHY</div>
+        <div class="geo-chips" id="geoChips"></div>
+      </div>
+      <div class="section-label">
+        <span id="secLbl">REPOSITORY</span>
+        <span class="sel-btn" onclick="toggleSelAll()">select visible</span>
+      </div>
+      <div class="doc-list" id="docList"></div>
+      <div class="sb-footer" id="sbFooter"></div>
+    </div>
+
+    <div class="chat-area">
+      <div class="chat-toolbar">
+        <button class="tb-btn" id="adminBtn" onclick="showAdminLogin()">🔐 Admin</button>
+        <button class="tb-btn" onclick="exportChat()">↓ Export Chat</button>
+        <button class="tb-btn cl" onclick="clearChat()">⊘ Clear</button>
+      </div>
+      <div class="messages" id="msgs">
+        <div class="welcome" id="welcomeSc">
+          <div class="wlc-icon">◈</div>
+          <div class="wlc-title" id="wlcTitle"></div>
+          <div class="wlc-desc" id="wlcDesc">Ask anything about DATOM across Tata Steel's four territories. Documents are pre-loaded and ready.</div>
+          <div class="geo-pills" id="geoPills"></div>
+          <div class="suggestions" id="suggs"></div>
+        </div>
+      </div>
+      <div class="input-area">
+        <div class="ctx-strip" id="ctxStrip"></div>
+        <div class="input-row">
+          <textarea class="chat-inp" id="chatInp" rows="2" placeholder="Ask anything across DATOM geographies…" onkeydown="handleKey(event)" oninput="updSend()"></textarea>
+          <button class="send-btn" id="sendBtn" onclick="sendMsg()">↑</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Admin Login Modal -->
+<div class="modal-ov" id="adminModal">
+  <div class="modal">
+    <div class="modal-title">🔐 ADMIN LOGIN</div>
+    <div class="modal-desc">Enter the admin password to upload and manage documents in the shared repository.</div>
+    <input class="modal-inp" id="adminPass" type="password" placeholder="Enter admin password…" onkeydown="adminKey(event)"/>
+    <div class="modal-hint">Default password: <strong>datom2025</strong> — change ADMIN_PASSWORD in index.html</div>
+    <div class="modal-btns">
+      <button class="modal-btn cancel" onclick="closeAdmin()">Cancel</button>
+      <button class="modal-btn confirm" onclick="doAdminLogin()">Login</button>
+    </div>
+  </div>
+</div>
+
+<!-- Rename Modal -->
+<div class="modal-ov" id="rnModal">
+  <div class="modal">
+    <div class="modal-title">RENAME DOCUMENT</div>
+    <input class="modal-inp" id="rnInp" type="text" placeholder="Enter new name…" onkeydown="rnKey(event)"/>
+    <div class="modal-btns">
+      <button class="modal-btn cancel" onclick="closeRn()">Cancel</button>
+      <button class="modal-btn confirm" onclick="doRename()">Rename</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ── Apply CONFIG ──
+document.getElementById("appTitle").textContent = CONFIG.APP_TITLE;
+document.getElementById("appSub").textContent   = CONFIG.APP_SUBTITLE;
+document.getElementById("wlcTitle").textContent = CONFIG.APP_TITLE + " HUB";
+document.getElementById("geoChips").innerHTML   = `<div class="geo-chip all active" onclick="setGeo('all')">ALL</div>` + CONFIG.GEO_OPTIONS.map(g=>`<div class="geo-chip ${g}" onclick="setGeo('${g}')">${g.toUpperCase()}</div>`).join("");
+document.getElementById("geoPills").innerHTML   = CONFIG.GEO_OPTIONS.map(g=>`<span class="gpill ${g}">${CONFIG.GEO_LABELS[g]}</span>`).join("");
+document.getElementById("suggs").innerHTML      = CONFIG.SUGGESTION_QUESTIONS.map(q=>`<button class="sug-btn" onclick="setInp(this.textContent)">${q}</button>`).join("");
+
+// ── State ──
+let docs=[], actives=new Set(), geoF="all", srch="", msgs=[], loading=false, rnId=null, adminMode=false, repoSrc="none";
+let apiKey = localStorage.getItem("datom_apikey")||"";
+
+// ── Theme ──
+let theme = localStorage.getItem("datom_theme")||"dark";
+const applyTheme=t=>{theme=t;document.documentElement.setAttribute("data-theme",t);document.getElementById("themeIco").textContent=t==="dark"?"☀️":"🌙";localStorage.setItem("datom_theme",t);};
+const toggleTheme=()=>{applyTheme(theme==="dark"?"light":"dark");toast(theme==="light"?"Light mode ☀️":"Dark mode 🌙");};
+applyTheme(theme);
+
+// ── API Key ──
+const checkKey=()=>document.getElementById("apiBanner").classList.toggle("hidden",!!apiKey);
+function saveApiKey(){const v=document.getElementById("apiKeyInp").value.trim();if(!v)return;apiKey=v;localStorage.setItem("datom_apikey",v);document.getElementById("apiBanner").classList.add("hidden");toast("API key saved ✓");}
+checkKey();
+
+// ── Init: load shared documents.json if available ──
+async function init(){
+  setLoadMsg("Checking for shared repository…");
+  let loaded=false;
+  try{
+    const r=await fetch("./documents.json",{cache:"no-cache"});
+    if(r.ok){
+      const d=await r.json();
+      if(d?.documents?.length){
+        docs=d.documents; actives=new Set(docs.map(x=>x.id)); repoSrc="shared"; loaded=true;
+        setLoadMsg(`Loading ${docs.length} shared documents…`);
+        await new Promise(r=>setTimeout(r,700));
+        toast(`✓ ${docs.length} shared documents loaded`);
+      }
+    }
+  }catch(e){}
+  if(!loaded){
+    try{const r=localStorage.getItem(CONFIG.STORAGE_KEY);if(r){docs=JSON.parse(r);actives=new Set(docs.map(x=>x.id));repoSrc="local";}}catch(e){}
+    if(!docs.length) repoSrc="none";
+  }
+  document.getElementById("loadOv").classList.add("hidden");
+  updRepoBadge(); renderAll();
+  if(repoSrc==="none" && !adminMode) document.getElementById("wlcDesc").textContent="No documents loaded yet. An admin needs to upload documents and export the repository to GitHub.";
+}
+const setLoadMsg=m=>document.getElementById("loadSub").textContent=m;
+function updRepoBadge(){const el=document.getElementById("repoBadge");if(repoSrc==="shared"){el.textContent="● SHARED REPO";el.className="repo-badge shared";}else if(repoSrc==="local"){el.textContent="LOCAL";el.className="repo-badge local";}else{el.textContent="";}}
+
+// ── Admin ──
+const showAdminLogin=()=>{document.getElementById("adminModal").classList.add("show");document.getElementById("adminPass").value="";setTimeout(()=>document.getElementById("adminPass").focus(),50);};
+const closeAdmin=()=>document.getElementById("adminModal").classList.remove("show");
+const adminKey=e=>{if(e.key==="Enter")doAdminLogin();if(e.key==="Escape")closeAdmin();};
+function doAdminLogin(){
+  if(document.getElementById("adminPass").value===ADMIN_PASSWORD){closeAdmin();enableAdmin();}
+  else{toast("Incorrect password");document.getElementById("adminPass").value="";}
+}
+function enableAdmin(){
+  adminMode=true;
+  document.getElementById("adminBanner").classList.remove("hidden");
+  document.getElementById("uploadZone").classList.remove("hidden");
+  document.getElementById("adminBtn").style.display="none";
+  renderDocs(); toast("Admin mode enabled 🔐");
+}
+function exitAdmin(){
+  adminMode=false;
+  document.getElementById("adminBanner").classList.add("hidden");
+  document.getElementById("uploadZone").classList.add("hidden");
+  document.getElementById("adminBtn").style.display="";
+  renderDocs(); toast("Exited admin mode");
+}
+function exportRepo(){
+  if(!docs.length){toast("No documents to export");return;}
+  const blob=new Blob([JSON.stringify({exportedAt:new Date().toISOString(),version:"1.0",documents:docs},null,2)],{type:"application/json"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="documents.json";document.body.appendChild(a);a.click();document.body.removeChild(a);
+  toast(`✓ Exported ${docs.length} documents as documents.json`);
+}
+
+// ── Upload ──
+const handleDrop=e=>{e.preventDefault();handleFiles(e.dataTransfer.files);};
+async function handleFiles(files){
+  for(const f of files){
+    showProc(`Processing: ${f.name.substring(0,26)}…`);
+    try{
+      let text="";
+      if(f.name.endsWith(".txt"))text=await rdText(f);
+      else if(f.name.endsWith(".docx")){const b=await f.arrayBuffer();text=(await mammoth.extractRawText({arrayBuffer:b})).value;}
+      else if(f.name.endsWith(".pdf")||f.type==="application/pdf")text=await rdPDF(await rdB64(f),f.name);
+      if(text.length>CONFIG.MAX_CHARS_PER_DOC)text=text.substring(0,CONFIG.MAX_CHARS_PER_DOC)+"\n[Truncated…]";
+      const doc={id:Date.now()+Math.random().toString(36).slice(2),name:f.name,text,geo:autoGeo(f.name),uploadedAt:new Date().toISOString()};
+      docs.push(doc);actives.add(doc.id);saveDocs();
+    }catch(e){console.error(e);}
+  }
+  hideProc();renderAll();
+}
+const rdText=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=e=>res(e.target.result);r.onerror=rej;r.readAsText(f);});
+const rdB64=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=e=>res(e.target.result.split(",")[1]);r.onerror=rej;r.readAsDataURL(f);});
+async function rdPDF(b64,fname){
+  if(!apiKey){toast("Set your API key first");return"";}
+  showProc(`Extracting ${fname.substring(0,22)}…`);
+  const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json","x-api-key":apiKey,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify({model:CONFIG.MODEL,max_tokens:4000,messages:[{role:"user",content:[{type:"document",source:{type:"base64",media_type:"application/pdf",data:b64}},{type:"text",text:"Extract all text. Return only the text content, preserving structure."}]}]})});
+  const d=await r.json();return d.content?.[0]?.text||"";
+}
+function autoGeo(name){const n=name.toLowerCase();for(const [g,ks] of Object.entries(CONFIG.GEO_KEYWORDS)){if(ks.some(k=>n.includes(k)))return g;}return null;}
+function saveDocs(){try{localStorage.setItem(CONFIG.STORAGE_KEY,JSON.stringify(docs));}catch(e){}}
+
+// ── Rename ──
+function openRn(id,e){e.stopPropagation();rnId=id;const d=docs.find(x=>x.id===id);document.getElementById("rnInp").value=d.name;document.getElementById("rnModal").classList.add("show");setTimeout(()=>{const i=document.getElementById("rnInp");i.focus();i.select();},50);}
+const closeRn=()=>{document.getElementById("rnModal").classList.remove("show");rnId=null;};
+const rnKey=e=>{if(e.key==="Enter")doRename();if(e.key==="Escape")closeRn();};
+function doRename(){const n=document.getElementById("rnInp").value.trim();if(!n||!rnId)return;const d=docs.find(x=>x.id===rnId);if(d){d.name=n;saveDocs();renderDocs();toast(`Renamed to "${n.substring(0,28)}"`);}closeRn();}
+function delDoc(id){docs=docs.filter(d=>d.id!==id);actives.delete(id);saveDocs();renderAll();toast("Document removed");}
+function setDocGeo(id,g,e){e.stopPropagation();const d=docs.find(x=>x.id===id);if(!d)return;d.geo=d.geo===g?null:g;saveDocs();renderDocs();updCtx();}
+function togDoc(id){if(actives.has(id))actives.delete(id);else actives.add(id);renderDocs();updCtx();}
+
+// ── Search & filter ──
+function onSearch(){srch=document.getElementById("srchInp").value.trim().toLowerCase();document.getElementById("srchClr").style.display=srch?"block":"none";renderDocs();}
+const onSrchKey=e=>{if(e.key==="Escape")clearSearch();};
+function clearSearch(){document.getElementById("srchInp").value="";document.getElementById("srchClr").style.display="none";srch="";renderDocs();document.getElementById("srchInp").focus();}
+function setGeo(g){geoF=g;document.querySelectorAll(".geo-chip").forEach(el=>{el.classList.toggle("active",g==="all"?el.classList.contains("all"):el.classList.contains(g));});renderDocs();}
+const getVis=()=>{let d=geoF==="all"?docs:docs.filter(x=>x.geo===geoF);return srch?d.filter(x=>x.name.toLowerCase().includes(srch)):d;};
+function toggleSelAll(){const v=getVis();const all=v.every(d=>actives.has(d.id));v.forEach(d=>{if(all)actives.delete(d.id);else actives.add(d.id);});renderDocs();updCtx();}
+
+// ── Render ──
+const renderAll=()=>{renderDocs();updCtx();updStats();};
+const esc=s=>s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+function hl(name,q){if(!q)return esc(name);const i=name.toLowerCase().indexOf(q);if(i===-1)return esc(name);return esc(name.substring(0,i))+`<mark>${esc(name.substring(i,i+q.length))}</mark>`+esc(name.substring(i+q.length));}
+function renderDocs(){
+  const list=document.getElementById("docList"),vis=getVis(),lbl=document.getElementById("secLbl"),foot=document.getElementById("sbFooter");
+  if(!docs.length){list.innerHTML=`<div class="no-docs">${repoSrc==="none"&&!adminMode?'No shared repository found.<br/>Click 🔐 Admin to upload documents.':'No documents yet. Upload files above.'}</div>`;lbl.textContent="REPOSITORY";updStats();return;}
+  const tot=(geoF==="all"?docs:docs.filter(d=>d.geo===geoF)).length;
+  if(srch)lbl.textContent=`${vis.length} RESULT${vis.length!==1?"S":""} OF ${tot}`;
+  else if(geoF!=="all")lbl.textContent=`${geoF.toUpperCase()} · ${vis.length}`;
+  else lbl.textContent=`REPOSITORY · ${docs.length}`;
+  if(!vis.length){list.innerHTML=srch?`<div class="no-res"><div class="no-res-t">No results for "${esc(srch)}"</div><div class="no-res-s">Try different terms or clear search</div></div>`:`<div class="no-res"><div class="no-res-t">No ${geoF.toUpperCase()} documents</div><div class="no-res-s">Tag documents or switch filter</div></div>`;updStats();return;}
+  list.innerHTML=vis.map(doc=>{
+    const on=actives.has(doc.id),ico=doc.name.endsWith(".pdf")?"📄":doc.name.endsWith(".docx")?"📝":"📃";
+    const dt=new Date(doc.uploadedAt).toLocaleDateString("en-IN",{day:"numeric",month:"short"});
+    const gb=doc.geo?`<span class="gbadge ${doc.geo}">${doc.geo.toUpperCase()}</span>`:`<span class="gbadge untagged">–</span>`;
+    const acts=adminMode?`<div class="doc-actions"><button class="doc-btn rn" onclick="openRn('${doc.id}',event)">✏</button><button class="doc-btn dl" onclick="event.stopPropagation();delDoc('${doc.id}')">✕</button></div>`:`<div class="doc-actions" style="display:none"></div>`;
+    const tags=CONFIG.GEO_OPTIONS.map(g=>`<span class="topt ${g} ${adminMode?'':'ro'} ${doc.geo===g?'on':''}" onclick="${adminMode?`setDocGeo('${doc.id}','${g}',event)`:'void(0)'}">${g.toUpperCase()}</span>`).join("");
+    return `<div class="doc-item"><div class="doc-main" onclick="togDoc('${doc.id}')"><div class="doc-cb ${on?'on':''}"></div><span class="doc-ic">${ico}</span><div class="doc-info"><div class="doc-nm ${on?'on':''}" title="${esc(doc.name)}">${hl(doc.name,srch)}</div><div class="doc-meta">${gb}<span class="doc-dt">${dt} · ${Math.round(doc.text.length/1000)}k</span></div></div>${acts}</div><div class="tag-row">${tags}</div></div>`;
+  }).join("");
+  foot.textContent=adminMode?"✏ Hover → rename · ✕ delete · Export when done":`${docs.length} docs from shared repository`;
+  updStats();
+}
+const updStats=()=>document.getElementById("hStats").textContent=`${docs.length} docs · ${actives.size} active`;
+function updCtx(){
+  const strip=document.getElementById("ctxStrip"),ad=docs.filter(d=>actives.has(d.id));
+  if(!ad.length){strip.innerHTML=`<span class="ctx-none">⚠ No documents active — click docs in sidebar to activate</span>`;return;}
+  const gg={};ad.forEach(d=>{const g=d.geo||"untagged";gg[g]=(gg[g]||0)+1;});
+  strip.innerHTML=`<span class="ctx-lbl">CONTEXT:</span>`+Object.entries(gg).map(([g,c])=>`<span class="ctx-chip ${g}">${g.toUpperCase()} ×${c}</span>`).join("");
+}
+
+// ── Export Chat ──
+function exportChat(){
+  if(!msgs.length){toast("No conversation to export yet");return;}
+  const now=new Date(),ad=docs.filter(d=>actives.has(d.id)),ag=[...new Set(ad.map(d=>d.geo).filter(Boolean))];
+  let md=`# DATOM Intelligence Hub — Chat Export\n**Date:** ${now.toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"})} at ${now.toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"})}\n**Context:** ${ad.length} docs (${ag.map(g=>CONFIG.GEO_LABELS[g]||g).join(", ")||"None tagged"})\n\n---\n\n`;
+  msgs.forEach((m,i)=>{md+=m.role==="user"?`### 🔹 You\n${m.content}\n\n`:`### 🔸 DATOM Intelligence\n${m.content}\n\n`;if(i<msgs.length-1)md+=`---\n\n`;});
+  md+=`\n---\n*Exported from DATOM Intelligence Hub · Tata Steel Data Office*\n`;
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([md],{type:"text/markdown"}));a.download=`DATOM_Chat_${now.toISOString().slice(0,10)}.md`;document.body.appendChild(a);a.click();document.body.removeChild(a);
+  toast("Chat exported ✓");
+}
+function clearChat(){
+  if(!msgs.length)return;msgs=[];
+  document.getElementById("msgs").innerHTML=`<div class="welcome" id="welcomeSc"><div class="wlc-icon">◈</div><div class="wlc-title">${CONFIG.APP_TITLE} HUB</div><div class="wlc-desc">Ask anything about DATOM across Tata Steel's four territories.</div><div class="geo-pills">${CONFIG.GEO_OPTIONS.map(g=>`<span class="gpill ${g}">${CONFIG.GEO_LABELS[g]}</span>`).join("")}</div><div class="suggestions">${CONFIG.SUGGESTION_QUESTIONS.map(q=>`<button class="sug-btn" onclick="setInp(this.textContent)">${q}</button>`).join("")}</div></div>`;
+  toast("Chat cleared");
+}
+
+// ── Utils ──
+function toast(m){const t=document.getElementById("toast");t.textContent=m;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2500);}
+function showProc(m){const e=document.getElementById("procBar");e.style.display="block";e.textContent="⟳ "+m;}
+const hideProc=()=>document.getElementById("procBar").style.display="none";
+const updSend=()=>document.getElementById("sendBtn").classList.toggle("on",!!(document.getElementById("chatInp").value.trim()&&!loading));
+function setInp(t){document.getElementById("chatInp").value=t;updSend();document.getElementById("chatInp").focus();}
+const handleKey=e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendMsg();}};
+
+// ── Chat ──
+async function sendMsg(){
+  const inp=document.getElementById("chatInp"),txt=inp.value.trim();
+  if(!txt||loading)return;
+  if(!apiKey){toast("Please enter your API key first");return;}
+  loading=true;inp.value="";updSend();
+  msgs.push({role:"user",content:txt});appendMsg("user",txt);
+  const tid=showTyping();
+  const ad=docs.filter(d=>actives.has(d.id));
+  const sorted=[...ad].sort((a,b)=>[...CONFIG.GEO_OPTIONS,null].indexOf(a.geo)-[...CONFIG.GEO_OPTIONS,null].indexOf(b.geo));
+  const dc=sorted.length?"KNOWLEDGE REPOSITORY:\n\n"+sorted.map(d=>`--- [${(d.geo||"UNTAGGED").toUpperCase()}] ${d.name} ---\n${d.text}\n`).join("\n"):"";
+  const ag=[...new Set(ad.map(d=>d.geo).filter(Boolean))];
+  const sys=`${CONFIG.SYSTEM_PROMPT_BASE}\n\n${ag.length?`Active geographies: ${ag.map(g=>CONFIG.GEO_LABELS[g]).join(", ")}.`:"No geography tags active."}\n\n${dc||"No documents active."}`;
+  try{
+    const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json","x-api-key":apiKey,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify({model:CONFIG.MODEL,max_tokens:CONFIG.MAX_TOKENS,system:sys,messages:msgs})});
+    const d=await r.json();
+    const reply=d.content?.[0]?.text||(d.error?`Error: ${d.error.message}`:"Unable to process.");
+    rmTyping(tid);msgs.push({role:"assistant",content:reply});appendMsg("assistant",reply);
+  }catch(e){rmTyping(tid);const err="Connection error.";msgs.push({role:"assistant",content:err});appendMsg("assistant",err);}
+  loading=false;updSend();
+}
+function appendMsg(role,text){
+  const c=document.getElementById("msgs"),w=document.getElementById("welcomeSc");if(w)w.style.display="none";
+  const row=document.createElement("div");row.className=`msg-row ${role}`;
+  const t=new Date().toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"});
+  row.innerHTML=role==="assistant"?`<div class="msg-av">DI</div><div><div class="bubble ai">${text.replace(/\n/g,"<br/>")}</div><div class="ts">${t}</div></div>`:`<div><div class="bubble user">${text.replace(/\n/g,"<br/>")}</div><div class="ts" style="text-align:right">${t}</div></div>`;
+  c.appendChild(row);c.scrollTop=c.scrollHeight;
+}
+function showTyping(){const id="t"+Date.now(),c=document.getElementById("msgs"),row=document.createElement("div");row.className="msg-row";row.id=id;row.innerHTML=`<div class="msg-av">DI</div><div class="bubble ai"><div class="typing"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div>`;c.appendChild(row);c.scrollTop=c.scrollHeight;return id;}
+const rmTyping=id=>{const e=document.getElementById(id);if(e)e.remove();};
+
+init();
+</script>
+</body>
+</html>
